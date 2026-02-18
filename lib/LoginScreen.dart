@@ -14,30 +14,79 @@ class _LoginScreenState extends State<LoginScreen> {
   final passwordController = TextEditingController();
   bool _loading = false;
 
-  Future<void> login() async {
-    final email = emailController.text.trim();
-    final password = passwordController.text.trim();
+Future<void> login() async {
+if (emailController.text.trim().isEmpty || passwordController.text.trim().isEmpty) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Email and password required')),
+  );
+  return;
+}
 
-    if (email.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Email and password are required')));
-      return;
+setState(() => _loading = true);
+
+try {
+  final email = emailController.text.trim();
+  final password = passwordController.text.trim();
+
+  await FirebaseAuth.instance.signInWithEmailAndPassword(
+    email: email,
+    password: password,
+  );
+
+  } on FirebaseAuthException catch (e) {
+
+    String message;
+
+    switch (e.code) {
+      case 'user-not-found':
+        message = 'No user found for that email';
+        break;
+
+      case 'wrong-password':
+        message = 'Incorrect password';
+        break;
+
+      case 'invalid-email':
+        message = 'Invalid email address';
+        break;
+
+      case 'user-disabled':
+        message = 'User account disabled';
+        break;
+
+      case 'too-many-requests':
+        message = 'Too many attempts. Try later';
+        break;
+
+      case 'network-request-failed':
+        message = 'Check your internet connection';
+        break;
+
+      default:
+        message = e.message ?? 'Login failed';
     }
 
-    setState(() => _loading = true);
-    try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(email: email, password: password);
-    } on FirebaseAuthException catch (e) {
-      String message = 'Login failed';
-      if (e.code == 'user-not-found') message = 'No user found for that email';
-      else if (e.code == 'wrong-password') message = 'Incorrect password';
-      else if (e.code == 'invalid-email') message = 'Invalid email';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-    } finally {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+
+  } catch (e) {
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Unexpected error: $e')),
+    );
+
+  } finally {
+
+    if (mounted) {
       setState(() => _loading = false);
     }
   }
+}
 
   @override
   Widget build(BuildContext context) {

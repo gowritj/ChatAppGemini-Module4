@@ -1,8 +1,8 @@
 import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class AiService {
-  
-  static const String _apiKey = 'AIzaSyBTibmLkwNFIzciHvXqw0_4vC8w5NcZgzg';
+  static String get _apiKey => dotenv.env['GEMINI_API_KEY'] ?? '';
 
   static final GenerativeModel _model = GenerativeModel(
     model: 'gemini-2.5-flash',
@@ -19,18 +19,13 @@ class AiService {
         [Content.text(prompt)],
       );
 
-      // 🔴 IMPORTANT: Sometimes response.text is null
       final text = response.text;
-
       if (text == null || text.trim().isEmpty) {
         return 'AI did not return any response.';
       }
 
       return text;
-    } catch (e, stackTrace) {
-      
-      print('AI ERROR: $e');
-      print(stackTrace);
+    } catch (e) {
       return 'AI Error: $e';
     }
   }
